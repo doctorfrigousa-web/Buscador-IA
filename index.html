@@ -23,7 +23,21 @@ header{background:var(--band);color:#fff;padding:calc(22px + env(safe-area-inset
 header h1{font-size:clamp(32px,7vw,48px)}
 header p{margin:6px 0 16px;opacity:.92}
 #f{display:flex;gap:10px;flex-wrap:wrap}
-#q{flex:1 1 240px;font:18px Sora,sans-serif;padding:15px 16px;border:0;border-radius:14px;color:#10142e;background:#fff}
+#mas{flex:none;width:56px;min-height:56px;border-radius:14px;background:#fff;color:var(--band);font:700 32px/1 Sora,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#mas:focus-within{outline:3px solid var(--acc)}
+#mas input{position:absolute;width:1px;height:1px;opacity:0}
+#adj{margin-top:12px;background:rgba(255,255,255,.14);border-radius:14px;padding:12px 14px}
+#adj p{margin:0 0 10px;font-size:15px}
+#adj .row{display:flex;flex-wrap:wrap;gap:8px}
+#adj button{background:#fff;color:#10142e;border:0}
+#adj #quitar{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+#go{background:var(--acc);color:#fff;border:0;font-size:17px;padding:0 22px;min-height:56px}
+#todasBox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.todas{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 20px;border-radius:14px;background:#fff;color:var(--band);font-weight:700;font-size:16px;text-decoration:none}
+.todas[aria-disabled]{opacity:.55;pointer-events:none}
+#todasM{font-size:14px;opacity:.95}
+#rapido a.hecho{outline:3px solid #7ff0a8}
+#q{flex:1 1 200px;font:18px Sora,sans-serif;padding:15px 16px;border:0;border-radius:14px;color:#10142e;background:#fff}
 #rapido{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 #rapido b{margin-right:4px}
 #rapido a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px;border-radius:12px;background:#fff;color:#10142e;font-weight:700;text-decoration:none}
@@ -57,7 +71,9 @@ footer{background:var(--band);color:#fff;padding:18px 0 calc(18px + env(safe-are
 <header><div class="wrap">
  <h1>Buscador IA</h1>
  <p>Escribe tu pregunta y ábrela en cada IA con un toque, con tus cuentas gratis.</p>
- <form id="f"><input id="q" type="search" placeholder="¿Qué quieres buscar?" autocomplete="off" aria-label="Búsqueda" enterkeyhint="search"></form>
+ <form id="f"><label id="mas" title="Adjuntar archivo" aria-label="Adjuntar archivo">+<input id="file" type="file" accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xlsx"></label><input id="q" type="search" placeholder="¿Qué quieres buscar?" autocomplete="off" aria-label="Búsqueda" enterkeyhint="search"><button id="go" type="submit">Buscar</button></form>
+ <div id="todasBox"><a id="todas" class="todas" aria-disabled="true">Buscar en todas las IA</a><span id="todasM"></span></div>
+ <div id="adj" hidden><p id="adjN"></p><div class="row"><button type="button" id="enviar">Enviar a una IA</button><button type="button" id="quitar">Quitar</button></div><p id="adjM" style="margin:10px 0 0;font-size:14px;opacity:.9"></p></div>
  <div id="rapido"></div>
  <div class="tipos" id="tipos" role="radiogroup" aria-label="Tipo"></div>
  <div id="hist"></div>
@@ -128,7 +144,7 @@ function render(){
 }
 function hist(){$('#hist').innerHTML=st.get('bia_hist',[]).map((x,i)=>`<button type="button" data-h="${i}">${esc(x)}</button>`).join('')}
 function guardar(q){if(!q)return;let h=st.get('bia_hist',[]).filter(x=>x!==q);h.unshift(q);st.set('bia_hist',h.slice(0,8));hist()}
-$('#f').addEventListener('submit',e=>{e.preventDefault();render();guardar($('#q').value.trim());$('#q').blur()});
+$('#f').addEventListener('submit',e=>{e.preventDefault();render();todas();const q=$('#q').value.trim();guardar(q);$('#q').blur();if(q)$('#todasM').textContent='Listo: toca "Buscar en todas" o cada IA abajo. Los buscadores de archivos están más abajo.'});
 $('#q').addEventListener('input',render);
 $('#q').addEventListener('change',()=>guardar($('#q').value.trim()));
 $('#rapido').addEventListener('click',e=>{if(e.target.closest('a[href]'))guardar($('#q').value.trim())});
@@ -137,8 +153,35 @@ $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(
 $('#vars').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('#q').value=JSON.parse($('#vars').dataset.v||'[]')[b.dataset.i]||'';render();guardar($('#q').value.trim());scrollTo({top:0,behavior:'smooth'})});
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#inst').hidden=false});
 $('#inst').addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('#inst').hidden=true});
+
+let ARCH=null;
+$('#file').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;ARCH=f;$('#adj').hidden=false;$('#adjN').textContent='📎 '+f.name;$('#adjM').textContent='Escribe tu pregunta arriba y toca "Enviar a una IA". En el menú de Compartir elige ChatGPT, Gemini, Perplexity o Claude.';$('#q').placeholder='¿Qué quieres saber de este archivo?'});
+$('#quitar').addEventListener('click',()=>{ARCH=null;$('#file').value='';$('#adj').hidden=true;$('#q').placeholder='¿Qué quieres buscar?'});
+$('#enviar').addEventListener('click',async()=>{
+ if(!ARCH)return;const q=$('#q').value.trim()||'Explícame este archivo.';
+ const datos={files:[ARCH],text:q+'\n\nResponde en español.',title:q};
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[ARCH]})){await navigator.share(datos);guardar(q);$('#adjM').textContent='Enviado. Si la IA no puso tu pregunta, escríbela o pégala allí: ya está copiada.';try{await navigator.clipboard.writeText(q)}catch(e){}}
+  else{try{await navigator.clipboard.writeText(q)}catch(e){}$('#adjM').textContent='Este navegador no puede compartir archivos. Abre la IA con los botones de abajo y adjunta el archivo con su botón de clip; tu pregunta ya está copiada.'}
+ }catch(e){if(e.name!=='AbortError')$('#adjM').textContent='No se pudo compartir: '+(e.message||e.name)}
+});
+
+/* Buscar en todas: un toque por IA */
+const ORD=[0,1,2,3];let paso=0,qPaso='';
+function todas(){
+ const q=$('#q').value.trim(),a=$('#todas');
+ if(q!==qPaso){paso=0;qPaso=q;document.querySelectorAll('#rapido a').forEach(x=>x.classList.remove('hecho'))}
+ if(!q){a.setAttribute('aria-disabled','true');a.removeAttribute('href');a.textContent='Buscar en todas las IA';$('#todasM').textContent='';return}
+ if(paso>=ORD.length){a.setAttribute('aria-disabled','true');a.removeAttribute('href');a.textContent='✓ Abiertas las 4 IA';$('#todasM').textContent='Revisa cada pestaña. Para otra pregunta, escríbela arriba.';return}
+ const [n,,u]=IAS[ORD[paso]];
+ a.removeAttribute('aria-disabled');a.href=enChrome(u(q));a.target='_blank';a.rel='noopener';
+ a.textContent=(paso?'Siguiente: ':'Buscar en todas: ')+n+' ('+(paso+1)+' de '+ORD.length+')';
+ $('#todasM').textContent=paso?'Vuelve aquí y toca otra vez.':'Un toque por IA; el botón pasa solo a la siguiente.';
+}
+$('#todas').addEventListener('click',()=>{const i=ORD[paso];guardar($('#q').value.trim());setTimeout(()=>{const l=document.querySelectorAll('#rapido a')[i];if(l)l.classList.add('hecho');paso++;todas()},300)});
+$('#q').addEventListener('input',todas);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-hist();render();
+hist();render();todas();
 }
 </script>
 </body>
