@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Buscador IA</title>
+<meta name="theme-color" content="#2238e8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1230);--ink:light-dark(#10142e,#eef0ff);--soft:light-dark(#5a6080,#a9aed0);--band:#2238e8;--acc:#ff6b2c;--card:light-dark(#f3f5ff,#161c46);--line:light-dark(#dde1f5,#2a3270)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.08;margin:0}h2{font-size:clamp(22px,4vw,30px);margin-bottom:6px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+section{padding:28px 0;border-top:1px solid var(--line)}
+.sub{color:var(--soft);margin:0 0 14px;max-width:70ch}
+button,.btn{font:600 15px Sora,sans-serif;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 26px}
+header h1{font-size:clamp(32px,7vw,48px)}
+header p{margin:6px 0 16px;opacity:.92}
+#f{display:flex;gap:10px;flex-wrap:wrap}
+#q{flex:1 1 240px;font:18px Sora,sans-serif;padding:15px 16px;border:0;border-radius:14px;color:#10142e;background:#fff}
+#rapido{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+#rapido b{margin-right:4px}
+#rapido a{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px;border-radius:12px;background:#fff;color:#10142e;font-weight:700;text-decoration:none}
+#rapido a[aria-disabled]{opacity:.55;pointer-events:none}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.tipos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tipos label{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.45);cursor:pointer;font-weight:600;font-size:15px}
+.tipos input{position:absolute;opacity:0;pointer-events:none}
+.tipos label:has(input:checked){background:#fff;color:var(--band)}
+#hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#hist button{background:rgba(255,255,255,.14);color:#fff;border:0;min-height:36px;padding:6px 12px;font-weight:400;font-size:14px}
+.claude{margin-top:16px;display:block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:14px;padding:12px 16px;text-decoration:none;font-size:15px}
+.claude b{display:block;font-size:16px}
+.grp{font-weight:700;margin:16px 0 8px;color:var(--acc)}
+.fu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.fu a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.fu b{font-size:16px}.fu span{font-size:13px;color:var(--soft)}
+.vars{display:grid;gap:10px}
+.var{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.var small{display:block;color:var(--soft);font-size:13px}
+.var code{font:15px Sora,sans-serif;overflow-wrap:anywhere}
+.var .row{display:flex;gap:6px;flex-wrap:wrap}
+.var .row a,.var .row button{min-height:40px;padding:6px 12px;font-size:14px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+@media(max-width:600px){.var{grid-template-columns:minmax(0,1fr)}}
+footer{background:var(--band);color:#fff;padding:18px 0 calc(18px + env(safe-area-inset-bottom));font-size:14px}
+#inst{margin-top:12px;background:#fff;color:var(--band);border:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>Buscador IA</h1>
+ <p>Escribe tu pregunta y ábrela en cada IA con un toque, con tus cuentas gratis.</p>
+ <form id="f"><input id="q" type="search" placeholder="¿Qué quieres buscar?" autocomplete="off" aria-label="Búsqueda" enterkeyhint="search"></form>
+ <div id="rapido"></div>
+ <div class="tipos" id="tipos" role="radiogroup" aria-label="Tipo"></div>
+ <div id="hist"></div>
+ <a class="claude" href="https://claude.ai/artifact/471owPWhSYwntRhtYHKMFU" target="_blank" rel="noopener"><b>Búsqueda verificada y con archivos →</b>Abre la versión dentro de Claude: compara fuentes, dice qué es verdadero y deja adjuntar fotos y PDF.</a>
+ <button id="inst" type="button" hidden>Instalar como app</button>
+</div></header>
+
+<section><div class="wrap">
+ <h2>Archivos, videos y fotos</h2>
+ <p class="sub">Buscadores gratis ya filtrados por tipo. Cambia el tipo arriba.</p>
+ <div id="fuentes"></div>
+</div></section>
+
+<section><div class="wrap">
+ <h2>Búsqueda por semejanza</h2>
+ <p class="sub">Si no encuentras lo exacto, prueba estas variantes. "Usar" la pone arriba.</p>
+ <div class="vars" id="vars"><p class="sub">Escribe una búsqueda para ver variantes.</p></div>
+</div></section>
+
+<footer><div class="wrap">Buscador IA · Cada botón abre la IA en una pestaña nueva con tu cuenta. El historial se guarda solo en este teléfono.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),E=encodeURIComponent;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const TIPOS=[['todo','Todo'],['pdf','PDF'],['video','Video'],['foto','Foto'],['doc','Documentos'],['acad','Académico']];
+const TXT={todo:'',pdf:' Busca documentos PDF (manuales, fichas técnicas) con enlace directo.',video:' Busca videos con enlace.',foto:' Busca fotos o imágenes con enlace.',doc:' Busca archivos Word, Excel, PowerPoint o PDF con enlace.',acad:' Busca artículos técnicos o académicos con autor y año.'};
+let tipo=st.get('bia_tipo','todo');
+$('#tipos').innerHTML=TIPOS.map(([k,l])=>`<label><input type="radio" name="tipo" value="${k}" ${k===tipo?'checked':''}>${l}</label>`).join('');
+const pr=q=>q+'\n\nResponde en español, cita fuentes con enlaces y, si no hay respuesta exacta, da la más parecida.'+TXT[tipo];
+const ANDROID=/Android/i.test(navigator.userAgent);
+const enChrome=u=>ANDROID&&/^https:\/\//.test(u)?'intent://'+u.slice(8)+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end':u;
+const IAS=[
+ ['ChatGPT','#10a37f',q=>'https://chatgpt.com/?q='+E(pr(q))+'&hints=search'],
+ ['Gemini','#4285f4',q=>'https://www.google.com/search?udm=50&q='+E(q)],
+ ['Perplexity','#20b8cd',q=>'https://www.perplexity.ai/search?q='+E(pr(q))],
+ ['Claude','#d97757',q=>'https://claude.ai/new?q='+E(pr(q))],
+ ['Copilot','#7a5cff',q=>'https://copilot.microsoft.com/?q='+E(pr(q))]
+];
+const G=(q,x='')=>'https://www.google.com/search?q='+E(q)+x;
+const FU={
+ pdf:[['Google PDF','filetype:pdf',q=>G(q+' filetype:pdf')],['Manuales PDF','manual / ficha técnica',q=>G(q+' (manual OR "ficha técnica" OR "service manual") filetype:pdf')],['Bing PDF','filetype:pdf',q=>'https://www.bing.com/search?q='+E(q+' filetype:pdf')],['ManualsLib','manuales',q=>'https://www.manualslib.com/brand/?q='+E(q)],['Internet Archive','libros y textos',q=>'https://archive.org/search?query='+E(q)]],
+ video:[['YouTube','videos',q=>'https://www.youtube.com/results?search_query='+E(q)],['Google Videos','todas las webs',q=>G(q,'&tbm=vid')],['Bing Videos','videos',q=>'https://www.bing.com/videos/search?q='+E(q)]],
+ foto:[['Google Imágenes','imágenes',q=>G(q,'&udm=2')],['Bing Imágenes','imágenes',q=>'https://www.bing.com/images/search?q='+E(q)],['Wikimedia Commons','libres de uso',q=>'https://commons.wikimedia.org/w/index.php?search='+E(q)+'&title=Special:MediaSearch&type=image']],
+ doc:[['Word','.docx',q=>G(q+' (filetype:docx OR filetype:doc)')],['Excel','.xlsx',q=>G(q+' (filetype:xlsx OR filetype:xls)')],['PowerPoint','.pptx',q=>G(q+' (filetype:pptx OR filetype:ppt)')]],
+ acad:[['Google Académico','artículos',q=>'https://scholar.google.com/scholar?q='+E(q)],['Semantic Scholar','artículos',q=>'https://www.semanticscholar.org/search?q='+E(q)],['Wikipedia','resumen',q=>'https://es.wikipedia.org/w/index.php?search='+E(q)]],
+ web:[['Google','web',q=>G(q)],['Bing','web',q=>'https://www.bing.com/search?q='+E(q)],['DuckDuckGo','sin rastreo',q=>'https://duckduckgo.com/?q='+E(q)],['Reddit','experiencias reales',q=>G(q+' site:reddit.com')]]
+};
+const ORDEN={todo:['web','pdf','video','foto','doc','acad'],pdf:['pdf','doc','web'],video:['video','web'],foto:['foto','web'],doc:['doc','pdf','web'],acad:['acad','pdf','web']};
+const GN={web:'Web',pdf:'PDF',video:'Videos',foto:'Fotos',doc:'Documentos',acad:'Académico'};
+const STOP=new Set('el la los las un una de del al a en y o que por para con sin sobre como cual cuál qué es son se su sus lo le mi me te tu ya muy mas más pero si no hay este esta the of and or to in on for is are what how'.split(' '));
+const SIN={precio:'costo',costo:'precio',error:'falla',falla:'error',manual:'guía',instalar:'instalación',reparar:'solucionar',mejor:'recomendado',problema:'falla',tabla:'cuadro'};
+const EN={precio:'price',costo:'cost',error:'error',falla:'fault',manual:'manual',instalar:'install',reparar:'repair',cómo:'how to',como:'how to',presión:'pressure',presiones:'pressures',compresor:'compressor',refrigerante:'refrigerant',tabla:'chart',código:'code',termostato:'thermostat',válvula:'valve',ventilador:'fan',filtro:'filter',diagrama:'diagram',parámetros:'parameters',ajustes:'settings',enfriamiento:'cooling',calefacción:'heating',trabajo:'operating'};
+const kw=q=>q.toLowerCase().split(/[^\p{L}\p{N}\-\/]+/u).filter(w=>w&&!STOP.has(w));
+function variantes(q){const w=kw(q),o=[],add=(t,v)=>{v=v.trim();if(v&&v.toLowerCase()!==q.toLowerCase()&&!o.some(x=>x[1]===v))o.push([t,v])};
+ add('Frase exacta','"'+q+'"');if(w.length)add('Solo palabras clave',w.join(' '));
+ w.forEach(x=>{if(SIN[x])add('Sinónimo de "'+x+'"',q.replace(new RegExp(x,'i'),SIN[x]))});
+ const en=w.map(x=>EN[x]||x).join(' ');if(en!==w.join(' '))add('En inglés',en);
+ add('Como manual o tutorial',(w.join(' ')||q)+' manual tutorial');return o.slice(0,8)}
+function render(){
+ const q=$('#q').value.trim();
+ $('#rapido').innerHTML='<b>Abrir en:</b>'+IAS.map(([n,c,u])=>q?`<a href="${esc(enChrome(u(q)))}" target="_blank" rel="noopener"><i class="dot" style="background:${c}"></i>${n}</a>`:`<a aria-disabled="true"><i class="dot" style="background:${c}"></i>${n}</a>`).join('');
+ $('#fuentes').innerHTML=ORDEN[tipo].map(g=>`<div class="grp">${GN[g]}</div><div class="fu">${FU[g].map(([n,s,u])=>q?`<a href="${esc(u(q))}" target="_blank" rel="noopener"><b>${n}</b><span>${s}</span></a>`:`<a aria-disabled="true" style="opacity:.5"><b>${n}</b><span>${s}</span></a>`).join('')}</div>`).join('');
+ const v=q?variantes(q):[];
+ $('#vars').innerHTML=v.length?v.map(([t,x],i)=>`<div class="var"><div><small>${esc(t)}</small><code>${esc(x)}</code></div><div class="row"><button type="button" data-i="${i}">Usar</button><a href="${esc(G(x))}" target="_blank" rel="noopener">Google</a><a href="${esc(IAS[2][2](x))}" target="_blank" rel="noopener">Perplexity</a></div></div>`).join(''):'<p class="sub">Escribe una búsqueda para ver variantes.</p>';
+ $('#vars').dataset.v=JSON.stringify(v.map(x=>x[1]));
+}
+function hist(){$('#hist').innerHTML=st.get('bia_hist',[]).map((x,i)=>`<button type="button" data-h="${i}">${esc(x)}</button>`).join('')}
+function guardar(q){if(!q)return;let h=st.get('bia_hist',[]).filter(x=>x!==q);h.unshift(q);st.set('bia_hist',h.slice(0,8));hist()}
+$('#f').addEventListener('submit',e=>{e.preventDefault();render();guardar($('#q').value.trim());$('#q').blur()});
+$('#q').addEventListener('input',render);
+$('#q').addEventListener('change',()=>guardar($('#q').value.trim()));
+$('#rapido').addEventListener('click',e=>{if(e.target.closest('a[href]'))guardar($('#q').value.trim())});
+$('#tipos').addEventListener('change',e=>{tipo=e.target.value;st.set('bia_tipo',tipo);render()});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;$('#q').value=st.get('bia_hist',[])[b.dataset.h]||'';render()});
+$('#vars').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('#q').value=JSON.parse($('#vars').dataset.v||'[]')[b.dataset.i]||'';render();guardar($('#q').value.trim());scrollTo({top:0,behavior:'smooth'})});
+let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#inst').hidden=false});
+$('#inst').addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('#inst').hidden=true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+hist();render();
+}
+</script>
+</body>
+</html>
